@@ -18,6 +18,9 @@
 # every subsequent page visit in the example renders with the correct theme.
 #
 module ThemeScreenshotMarker
+  SCREENSHOTS_TIME = Time.utc(2026, 1, 15, 15, 0, 0)
+  BASE58_ALPHABET = [*"1".."9", *"A".."H", *"J".."N", *"P".."Z", *"a".."k", *"m".."z"].freeze
+
   def self.included(base)
     base.before do
       next unless ENV["TAKE_SCREENSHOTS"] == "1"
@@ -29,6 +32,16 @@ module ThemeScreenshotMarker
       Kernel.srand(seed)
       Faker::Config.random = Random.new(seed)
 
+      # Seeded tokens too (invite links), from their own sequence.
+      token_rng = Random.new(seed)
+      allow(SecureRandom).to receive(:base58).and_wrap_original do |_original, n = 16|
+        Array.new(n) { BASE58_ALPHABET[token_rng.rand(BASE58_ALPHABET.size)] }.join
+      end
+
+      # One fixed time of day, so timestamps match between runs. The browser's clock
+      # starts 10 minutes later, so "posted 10m ago" reads the same on every run.
+      freeze_time SCREENSHOTS_TIME
+
       if (theme_id = ENV["SCREENSHOTS_THEME_ID"].presence&.to_i) && theme_id != 0
         SiteSetting.default_theme_id = theme_id
       end
@@ -38,6 +51,7 @@ module ThemeScreenshotMarker
         media = { reducedMotion: "reduce" }
         media[:colorScheme] = ENV["SCREENSHOTS_MODE"] if ENV["SCREENSHOTS_MODE"].present?
         pw_page.emulate_media(**media)
+        pw_page.clock.install(time: (SCREENSHOTS_TIME + 10.minutes).iso8601)
         # The same Math.random sequence on every page load (theme previews, placeholders).
         pw_page.add_init_script(script: <<~JS)
           (() => {
@@ -84,6 +98,24 @@ module ThemeScreenshotMarker
       pw_page.wait_for_load_state(state: "networkidle", timeout: 10_000)
     rescue Playwright::TimeoutError
       # page is visually complete; a stray background request is still open
+    end
+
+    # Wait for the page to stop changing (a list that renders late, a sidebar
+    # section that loads after the page), then for its fonts.
+    page.driver.with_playwright_page do |pw_page|
+      pw_page.evaluate(<<~JS)
+        () => new Promise((resolve) => {
+          let quiet;
+          const done = () => { observer.disconnect(); resolve(); };
+          const observer = new MutationObserver(() => {
+            clearTimeout(quiet);
+            quiet = setTimeout(done, 500);
+          });
+          observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+          quiet = setTimeout(done, 500);
+          setTimeout(done, 5000);
+        }).then(() => document.fonts.ready).then(() => true)
+      JS
     end
 
     filename = File.join(raw_dir, "#{device}-#{theme_name}-#{mode}-#{label}.png")
