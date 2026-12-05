@@ -33,8 +33,23 @@ module ThemeScreenshotMarker
         SiteSetting.default_theme_id = theme_id
       end
 
-      if (mode = ENV["SCREENSHOTS_MODE"].presence)
-        page.driver.with_playwright_page { |pw_page| pw_page.emulate_media(colorScheme: mode) }
+      page.driver.with_playwright_page do |pw_page|
+        # Discourse skips its own animations (modal sheets, menus) with reduced motion.
+        media = { reducedMotion: "reduce" }
+        media[:colorScheme] = ENV["SCREENSHOTS_MODE"] if ENV["SCREENSHOTS_MODE"].present?
+        pw_page.emulate_media(**media)
+        # The same Math.random sequence on every page load (theme previews, placeholders).
+        pw_page.add_init_script(script: <<~JS)
+          (() => {
+            let s = #{seed};
+            Math.random = () => {
+              s = (s + 0x6d2b79f5) | 0;
+              let t = Math.imul(s ^ (s >>> 15), 1 | s);
+              t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+              return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+          })();
+        JS
       end
 
       page.driver.with_playwright_page do |pw_page|

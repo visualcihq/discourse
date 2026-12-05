@@ -3,7 +3,8 @@
 Fabricator(:category) do
   name { sequence(:name) { |n| "Amazing Category #{n}" } }
   skip_category_definition true
-  color { SecureRandom.hex(3) }
+  # Seeded (Kernel.rand) when taking theme screenshots, so colours match between runs.
+  color { ENV["TAKE_SCREENSHOTS"] == "1" ? format("%06x", rand(0x1000000)) : SecureRandom.hex(3) }
   user
 end
 
