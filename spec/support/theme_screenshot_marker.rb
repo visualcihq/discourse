@@ -23,7 +23,54 @@ module ThemeScreenshotMarker
   SCREENSHOTS_TIME = Time.utc(2030, 1, 15, 15, 0, 0)
   BASE58_ALPHABET = [*"1".."9", *"A".."H", *"J".."N", *"P".."Z", *"a".."k", *"m".."z"].freeze
 
+  # The server's clock while taking screenshots: restarted before each group (an hour
+  # before SCREENSHOTS_TIME, so fab! records get a fixed time too) and at SCREENSHOTS_TIME
+  # before each example, then running. Restarting keeps
+  # timestamps the same however long the run has taken; letting it run keeps examples
+  # that need time to pass working (edits in the grace period merge into one revision).
+  # A prepend rather than a stub: fab! runs outside any example, and Discourse's
+  # Mocha-based freeze_time fails in the matrix runner's nested examples.
+  module ScreenshotsClock
+    @offset = nil
+
+    def self.restart(at = SCREENSHOTS_TIME)
+      @offset = nil
+      @offset = at - Time.now
+    end
+
+    def self.offset
+      @offset || 0
+    end
+
+    module TimeNow
+      def now(*args, **kwargs)
+        super + ScreenshotsClock.offset
+      end
+    end
+
+    module DateToday
+      def today(*)
+        Time.now.to_date
+      end
+    end
+
+    module DateTimeNow
+      def now(*)
+        Time.now.to_datetime
+      end
+    end
+
+    if ENV["TAKE_SCREENSHOTS"] == "1"
+      Time.singleton_class.prepend(TimeNow)
+      Date.singleton_class.prepend(DateToday)
+      DateTime.singleton_class.prepend(DateTimeNow)
+    end
+  end
+
   def self.included(base)
+    # fab! records are made an hour before each example's start.
+    base.before(:all) { ScreenshotsClock.restart(SCREENSHOTS_TIME - 1.hour) if ENV["TAKE_SCREENSHOTS"] == "1" }
+
     base.before do
       next unless ENV["TAKE_SCREENSHOTS"] == "1"
 
@@ -40,15 +87,8 @@ module ThemeScreenshotMarker
         Array.new(n) { BASE58_ALPHABET[token_rng.rand(BASE58_ALPHABET.size)] }.join
       end
 
-      # One fixed time of day, so timestamps match between runs. The browser's clock
-      # starts 10 minutes later, so "posted 10m ago" reads the same on every run.
-      # The clock starts at that time and keeps running: a frozen clock breaks examples
-      # that need time to pass (edits within the grace period merge into one revision).
-      # rspec-mocks, not the Mocha-based freeze_time: the matrix runner nests examples.
-      offset = SCREENSHOTS_TIME - Time.now
-      allow(Time).to receive(:now).and_wrap_original { |original, *args, **kw| original.call(*args, **kw) + offset }
-      allow(Date).to receive(:today) { Time.now.to_date }
-      allow(DateTime).to receive(:now) { Time.now.to_datetime }
+      # The server clock starts again at SCREENSHOTS_TIME for every example (see ScreenshotsClock).
+      ScreenshotsClock.restart
 
       if (theme_id = ENV["SCREENSHOTS_THEME_ID"].presence&.to_i) && theme_id != 0
         SiteSetting.default_theme_id = theme_id
@@ -59,7 +99,9 @@ module ThemeScreenshotMarker
         media = { reducedMotion: "reduce" }
         media[:colorScheme] = ENV["SCREENSHOTS_MODE"] if ENV["SCREENSHOTS_MODE"].present?
         pw_page.emulate_media(**media)
-        pw_page.clock.install(time: (SCREENSHOTS_TIME + 10.minutes).iso8601)
+        # The browser's time stands still 10m30s after the server's start, so a record
+        # made in the first 30 seconds of an example always reads "10m" ago.
+        pw_page.clock.set_fixed_time((SCREENSHOTS_TIME + 10.minutes + 30.seconds).iso8601)
         # The same Math.random sequence on every page load (theme previews, placeholders).
         pw_page.add_init_script(script: <<~JS)
           (() => {
