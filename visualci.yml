@@ -4,3 +4,5 @@ gallery:
       include: ["horizon/**"]
     - name: Foundation
       include: ["foundation/**"]
+    - name: Concord
+      include: ["concord/**"]
