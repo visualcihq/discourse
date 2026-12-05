@@ -9,8 +9,9 @@ abort "usage: collect.rb RAW_DIR OUT_DIR" unless raw && out
 widths = { "desktop" => 1400, "mobile" => 390 }
 # Phone sheets from spec/system/reordering_screenshots_spec.rb (a temporary
 # off/on comparison) are captured while the sheet is still sizing to its list,
-# so they differ between runs. The desktop versions are kept.
-UNSTABLE_ON_PHONE = %w[reorder-manage-reports reorder-compare-groups reorder-directory-columns].freeze
+# so they differ between runs, and so is the keyboard shortcuts sheet. The desktop
+# versions are kept.
+UNSTABLE_ON_PHONE = %w[reorder-manage-reports reorder-compare-groups reorder-directory-columns shortcut-help-modal].freeze
 count = 0
 Dir.glob(File.join(raw, "*.png")).sort.each do |file|
   device, theme, mode, label = File.basename(file, ".png").split("-", 4)

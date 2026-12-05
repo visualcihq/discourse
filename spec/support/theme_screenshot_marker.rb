@@ -119,6 +119,16 @@ module ThemeScreenshotMarker
 
       page.driver.with_playwright_page do |pw_page|
         pw_page.add_style_tag(content: "#global-notice-theme-preview { display: none !important; }")
+        # Chat's green "online" ring around avatars depends on when presence arrives, so
+        # it's on in some runs and off in others: never draw it in screenshots. An init
+        # script, so it applies to every page the example visits.
+        pw_page.add_init_script(script: <<~JS)
+          document.addEventListener("DOMContentLoaded", () => {
+            const style = document.createElement("style");
+            style.textContent = ".is-online .avatar { padding: 0 !important; box-shadow: none !important; }";
+            document.head.appendChild(style);
+          });
+        JS
       end
     end
   end
