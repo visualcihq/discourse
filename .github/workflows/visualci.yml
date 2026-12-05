@@ -18,7 +18,7 @@ jobs:
     name: screenshots (${{ matrix.theme }}, ${{ matrix.device }})
     runs-on: ubuntu-latest
     container: discourse/discourse_test:release
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +106,18 @@ jobs:
           SCREENSHOTS_DIR: ${{ github.workspace }}/tmp/theme-screenshots
           SCREENSHOTS_THEMES: ${{ matrix.theme }}
           SCREENSHOTS_DEVICES: ${{ matrix.device }}
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/rspec --seed 1 spec/system/theme_screenshots_spec.rb
+        # playwright-ruby-client sometimes loses its connection ("Cannot find
+        # command to respond") and rspec then hangs: stop it and try once more.
+        run: |
+          for attempt in 1 2; do
+            rm -rf "$SCREENSHOTS_DIR"
+            status=0
+            timeout --kill-after=1m 35m env LD_PRELOAD="$RUBY_ALLOCATOR" \
+              bin/rspec --seed 1 spec/system/theme_screenshots_spec.rb || status=$?
+            if [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then exit "$status"; fi
+            echo "::warning::rspec hung on attempt $attempt"
+          done
+          exit 1
 
       - name: Arrange them for VisualCI
         run: ruby visualci/collect.rb tmp/theme-screenshots/raw visualci-out
