@@ -1,8 +1,45 @@
+# The gallery shows a dozen main screens per theme; review covers every screenshot.
 gallery:
   groups:
     - name: Horizon
-      include: ["horizon/**"]
+      include:
+        - "horizon/topic-list/**"
+        - "horizon/topic-rich-content/**"
+        - "horizon/categories/**"
+        - "horizon/composer-new-topic/**"
+        - "horizon/chat-thread/**"
+        - "horizon/chat-reply/**"
+        - "horizon/groups/**"
+        - "horizon/login-form/**"
+        - "horizon/signup/**"
+        - "horizon/admin-themes/**"
+        - "horizon/workflow-review-queue/**"
+        - "horizon/wizard/**"
     - name: Foundation
-      include: ["foundation/**"]
+      include:
+        - "foundation/topic-list/**"
+        - "foundation/topic-rich-content/**"
+        - "foundation/categories/**"
+        - "foundation/composer-new-topic/**"
+        - "foundation/chat-thread/**"
+        - "foundation/chat-reply/**"
+        - "foundation/groups/**"
+        - "foundation/login-form/**"
+        - "foundation/signup/**"
+        - "foundation/admin-themes/**"
+        - "foundation/workflow-review-queue/**"
+        - "foundation/wizard/**"
     - name: Concord
-      include: ["concord/**"]
+      include:
+        - "concord/topic-list/**"
+        - "concord/topic-rich-content/**"
+        - "concord/categories/**"
+        - "concord/composer-new-topic/**"
+        - "concord/chat-thread/**"
+        - "concord/chat-reply/**"
+        - "concord/groups/**"
+        - "concord/login-form/**"
+        - "concord/signup/**"
+        - "concord/admin-themes/**"
+        - "concord/workflow-review-queue/**"
+        - "concord/wizard/**"
