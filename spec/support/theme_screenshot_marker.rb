@@ -18,7 +18,9 @@
 # every subsequent page visit in the example renders with the correct theme.
 #
 module ThemeScreenshotMarker
-  SCREENSHOTS_TIME = Time.utc(2026, 1, 15, 15, 0, 0)
+  # After today, so records that fab! makes once per group at the real time come before
+  # "now" (a clock in the past puts them in the future, and "new topic" counts break).
+  SCREENSHOTS_TIME = Time.utc(2030, 1, 15, 15, 0, 0)
   BASE58_ALPHABET = [*"1".."9", *"A".."H", *"J".."N", *"P".."Z", *"a".."k", *"m".."z"].freeze
 
   def self.included(base)
