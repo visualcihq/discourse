@@ -99,9 +99,10 @@ module ThemeScreenshotMarker
         media = { reducedMotion: "reduce" }
         media[:colorScheme] = ENV["SCREENSHOTS_MODE"] if ENV["SCREENSHOTS_MODE"].present?
         pw_page.emulate_media(**media)
-        # The browser's time stands still 10m30s after the server's start, so a record
-        # made in the first 30 seconds of an example always reads "10m" ago.
-        pw_page.clock.set_fixed_time((SCREENSHOTS_TIME + 10.minutes + 30.seconds).iso8601)
+        # The browser's clock starts 10m30s after the server's and runs alongside it, so a
+        # record made early in an example reads "10m" ago when the screenshot is taken. (A
+        # fixed time, set_fixed_time, stops Ember's run loop timers: modals never open.)
+        pw_page.clock.set_system_time((SCREENSHOTS_TIME + 10.minutes + 30.seconds).iso8601)
         # The same Math.random sequence on every page load (theme previews, placeholders).
         pw_page.add_init_script(script: <<~JS)
           (() => {
