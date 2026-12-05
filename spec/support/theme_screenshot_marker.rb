@@ -22,6 +22,8 @@ module ThemeScreenshotMarker
   BASE58_ALPHABET = [*"1".."9", *"A".."H", *"J".."N", *"P".."Z", *"a".."k", *"m".."z"].freeze
 
   def self.included(base)
+    base.after { @screenshots_clock&.travel_back }
+
     base.before do
       next unless ENV["TAKE_SCREENSHOTS"] == "1"
 
@@ -40,7 +42,10 @@ module ThemeScreenshotMarker
 
       # One fixed time of day, so timestamps match between runs. The browser's clock
       # starts 10 minutes later, so "posted 10m ago" reads the same on every run.
-      freeze_time SCREENSHOTS_TIME
+      # ActiveSupport's travel_to on its own object, not the Mocha-based freeze_time:
+      # the matrix runner nests examples, and Mocha rejects a stub crossing examples.
+      @screenshots_clock = Object.new.extend(ActiveSupport::Testing::TimeHelpers)
+      @screenshots_clock.travel_to(SCREENSHOTS_TIME)
 
       if (theme_id = ENV["SCREENSHOTS_THEME_ID"].presence&.to_i) && theme_id != 0
         SiteSetting.default_theme_id = theme_id
