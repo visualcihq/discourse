@@ -1,6 +1,7 @@
 # Takes the screenshots that spec/system/theme_screenshots_spec.rb already
-# captures (every screenshot_marker, both core themes, light and dark,
-# desktop and mobile) and sends them to VisualCI for review.
+# captures (every screenshot_marker, each core theme, light and dark,
+# desktop and mobile) and sends them to VisualCI for review. One job per
+# theme and device, all joining one VisualCI build.
 name: VisualCI
 
 on:
@@ -14,9 +15,15 @@ permissions:
 
 jobs:
   screenshots:
+    name: screenshots (${{ matrix.theme }}, ${{ matrix.device }})
     runs-on: ubuntu-latest
     container: discourse/discourse_test:release
-    timeout-minutes: 120
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [horizon, foundation, concord]
+        device: [desktop, mobile]
     defaults:
       run:
         shell: bash
@@ -97,6 +104,8 @@ jobs:
         env:
           TAKE_SCREENSHOTS: "1"
           SCREENSHOTS_DIR: ${{ github.workspace }}/tmp/theme-screenshots
+          SCREENSHOTS_THEMES: ${{ matrix.theme }}
+          SCREENSHOTS_DEVICES: ${{ matrix.device }}
         run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/rspec --seed 1 spec/system/theme_screenshots_spec.rb
 
       - name: Arrange them for VisualCI
@@ -105,4 +114,18 @@ jobs:
       - uses: DocSpring/visualci/clients/github-action@v0.2.29
         with:
           token: ${{ secrets.VISUALCI_TOKEN }}
+          finalize: false
           upload: visualci-out
+
+  visualci:
+    needs: screenshots
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: DocSpring/visualci/clients/github-action@v0.2.29
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          finalize-only: true
