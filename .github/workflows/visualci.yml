@@ -97,7 +97,7 @@ jobs:
         env:
           TAKE_SCREENSHOTS: "1"
           SCREENSHOTS_DIR: ${{ github.workspace }}/tmp/theme-screenshots
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/rspec spec/system/theme_screenshots_spec.rb
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/rspec --seed 1 spec/system/theme_screenshots_spec.rb
 
       - name: Arrange them for VisualCI
         run: ruby visualci/collect.rb tmp/theme-screenshots/raw visualci-out

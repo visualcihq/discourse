@@ -24,6 +24,11 @@ module ThemeScreenshotMarker
 
       SiteSetting.global_notice = ""
 
+      # Same fake data on every run: reseed per example, from its id.
+      seed = Zlib.crc32(RSpec.current_example.id)
+      Kernel.srand(seed)
+      Faker::Config.random = Random.new(seed)
+
       if (theme_id = ENV["SCREENSHOTS_THEME_ID"].presence&.to_i) && theme_id != 0
         SiteSetting.default_theme_id = theme_id
       end
@@ -70,7 +75,7 @@ module ThemeScreenshotMarker
 
     page.driver.with_playwright_page do |pw_page|
       pw_page.set_viewport_size(width: pw_page.viewport_size[:width], height: 1200)
-      pw_page.screenshot(path: filename)
+      pw_page.screenshot(path: filename, animations: "disabled", caret: "hide")
     end
 
     puts "📸 #{filename}"
