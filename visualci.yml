@@ -1,0 +1,6 @@
+gallery:
+  groups:
+    - name: Horizon
+      include: ["horizon/**"]
+    - name: Foundation
+      include: ["foundation/**"]
